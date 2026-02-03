@@ -1,0 +1,101 @@
+esphome:
+  name: ledbrievenbus
+
+esp8266:
+  board: esp01_1m
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  password: ""
+
+ota:
+  - platform: esphome
+    password: ""
+
+wifi:
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Ledbrievenbus Hotspot"
+    password: "hoidoei123"
+
+web_server:
+  port: 80
+  local: true
+  version: 3
+
+globals:
+    - id: lichtDrempel
+      type: float
+      initial_value: "10"
+
+number:
+  - platform: template
+    id: lichtDrempelConfig
+    name: lichtDrempelConfig
+    min_value: 0.0
+    max_value: 10.0
+    step: 0.1
+    optimistic: true
+    on_value:
+      then:
+        - lambda: |-
+            id(lichtDrempel) = float(x);
+
+sensor:
+  - platform: adc
+    pin: A0
+    name: "Lichtniveau Buiten"
+    update_interval: 60s
+    on_value_range:
+        - above: !lambda return id(lichtDrempel);
+          then:
+            - light.turn_off: brievenbusleds
+        - below: !lambda return id(lichtDrempel);
+          then:
+            - light.turn_on: brievenbusleds
+    filters:
+      - multiply: 10.0
+
+light:
+  - platform: neopixelbus
+    id: brievenbusleds
+    type: GRB
+    variant: WS2811
+    pin: 2
+    num_leds: 29
+    name: "NeoPixel Light"
+    internal: true
+  - platform: partition
+    name: "Segment1"
+    segments:
+      - id: brievenbusleds
+        from: 0
+        to: 9
+  - platform: partition
+    name: "Segment2"
+    segments:
+      - id: brievenbusleds
+        from: 10
+        to: 19
+  - platform: partition
+    name: "Segment3"
+    segments:
+      - id: brievenbusleds
+        from: 20
+        to: 28
+
+
+# output:
+#     - platform: ledc
+#       id: output_component1
+#       pin: 12
+#     - platform: ledc
+#       id: output_component2
+#       pin: 13
+#     - platform: ledc
+#       id: output_component3
+#       pin: 14
+    
